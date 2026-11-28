@@ -61,14 +61,22 @@ stock_signal({ symbol: "腾讯", period: "month" })    // 中文名 / 拼音 / �
 在市场页点安装，或在本机终端执行任意一条（等价，选一个）：
 
 ```text
+# 装进默认 profile
 dsh plugin add github:yookee0323/dsh-stock-signal
+# 或指定 profile（市场页给的是 web；本机桌面版是 desktop）
+dsh plugin --profile desktop add github:yookee0323/dsh-stock-signal
+# 直接装 Release 包（不经过 git clone）
 dsh plugin add https://github.com/yookee0323/dsh-stock-signal/releases/download/v0.1.0/dsh-stock-signal-0.1.0.tgz
 ```
 
 **Install** — from the market page, or in a terminal:
 
 ```text
+# into the default profile
 dsh plugin add github:yookee0323/dsh-stock-signal
+# or a named profile (the market page prints `web`; the desktop app uses `desktop`)
+dsh plugin --profile desktop add github:yookee0323/dsh-stock-signal
+# or straight from the release tarball (no git clone)
 dsh plugin add https://github.com/yookee0323/dsh-stock-signal/releases/download/v0.1.0/dsh-stock-signal-0.1.0.tgz
 ```
 
