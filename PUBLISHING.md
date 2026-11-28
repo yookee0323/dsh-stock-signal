@@ -124,3 +124,8 @@ $env:ELECTRON_RUN_AS_NODE = 1
 - 换截图：直接推自己仓库（读 `screenshots.json`），不用再提 PR。
 - 发新版：改 `version` + `CHANGELOG.md` → 重新发 npm（可选）；GitHub 侧的安装不需要改条目。
 - 条目描述被指与功能不符时：改 fork 里那个 YAML 重提 PR。
+
+### Verified after publishing (2026-11-29)
+
+- Installed the public repo into a clean profile with `dsh plugin --profile market-test add github:yookee0323/dsh-stock-signal` → `+ dsh-stock-signal 0.1.0` in 15.3 s; the profile recorded `dsh.profile.bundles: ["@deepseek-ai/dsh-base", "dsh-stock-signal"]` and `cordis.patch.yml` stayed empty, so the bundle patches itself.
+- `node scripts/check-listed.mjs` reads the newest `dsh-plugin-catalog`, finds an entry by repository URL and prints the market card fields; validated on `suifei/dsh-market-lens` (LISTED, 0.34.8) before we are listed.
