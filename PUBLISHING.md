@@ -13,9 +13,14 @@
 
 | 需要 | 用途 | 必需？ |
 |---|---|---|
-| GitHub 账号 | 公开仓库 + 提 PR | ✅ 必需 |
-| GitHub token（classic，勾 `repo`） | 让我代你建仓库、push、加 topic、提 PR | 二选一：给我 token，或你自己按文档点 |
+| GitHub 账号 | 公开仓库 + 提 PR | ✅ 必需（本机实测登录名 `yookee0323`，显示名 Sharpenwei） |
+| GitHub token（**classic**，勾 `repo`） | 让我代你建仓库、push、加 topic、提 PR | 二选一：给我 token，或你自己按文档点 |
 | npm 账号 + token | 让市场显示下载量 | ⬜ 可选（真要用时再走第 5 步） |
+
+> **必须是 classic token（`ghp_…`）**。fine-grained token（`github_pat_…`）是按仓库授权的，实测两次 403：
+> `POST /user/repos → 403 Resource not accessible by personal access token`（不能新建仓库）、
+> `POST /repos/awesome-dsh-plugin/awesome-dsh-plugin/forks → 403`（不能 fork 别人的仓库）。
+> 脚本现在会在认证后立刻识别 token 类型，fine-grained 会直接停下并打印换 token 的步骤（`--allow-fine-grained` 可跳过该检查，但仍卡在 fork/PR）。
 
 凭据不要贴进聊天：写进本目录 `publish.env`（已 `.gitignore`，不会进仓库）：
 

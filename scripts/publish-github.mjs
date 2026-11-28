@@ -105,6 +105,15 @@ function mask(value) {
   return value.length <= 8 ? '***' : `${value.slice(0, 4)}…${value.slice(-4)}`
 }
 
+// Fine-grained tokens (github_pat_…) are scoped per repository, so they cannot
+// create a repository or fork someone else's — both are required here. Classic
+// tokens (ghp_…) with the `repo` scope can do all six steps.
+function tokenKind(value) {
+  if (/^github_pat_/.test(value)) return 'fine-grained'
+  if (/^ghp_/.test(value)) return 'classic'
+  return 'unknown'
+}
+
 function replacePlaceholders(owner) {
   const files = ['package.json', 'README.md', 'docs/PR.md', 'PUBLISHING.md']
   const changed = []
@@ -388,6 +397,23 @@ async function main() {
     if (OWNER_HINT && OWNER_HINT.toLowerCase() !== owner.toLowerCase()) {
       console.log(`note: --user/env says "${OWNER_HINT}", using the token's login "${owner}"`)
     }
+    const kind = tokenKind(TOKEN)
+    if (kind !== 'classic' && !process.argv.includes('--allow-fine-grained')) {
+      console.log(`\ntoken type: ${kind}`)
+      console.log('\nThis flow needs a CLASSIC token (`ghp_…`, scope `repo`), because it')
+      console.log('  - creates a new repository            (fine-grained tokens cannot)')
+      console.log('  - forks awesome-dsh-plugin/awesome-dsh-plugin and opens a PR there')
+      console.log('\nFine-grained tokens are scoped to repositories that already exist, so they')
+      console.log('are refused on both of those calls (403 Resource not accessible).')
+      console.log('\nHow to get the right one:')
+      console.log('  1) https://github.com/settings/tokens  ->  Generate new token (classic)')
+      console.log('  2) tick the top-level `repo` scope, Generate, copy the ghp_… value')
+      console.log(`  3) replace GITHUB_TOKEN= in publish.env with it (login stays ${owner})`)
+      console.log('\n(If the repository already exists and you only need the push, add')
+      console.log(' --allow-fine-grained; the fork/PR step will still need a classic token.)')
+      process.exitCode = 1
+      return
+    }
   } else if (!owner) {
     console.log('\nno token and no --user: stopping after local checks.')
     console.log('  1) create a GitHub token (classic, scope `repo`): https://github.com/settings/tokens')
@@ -496,7 +522,18 @@ async function main() {
   let fork = await api('GET', forkPath)
   if (fork.status !== 200) {
     console.log(`forking ${UPSTREAM}`)
-    await api('POST', `/repos/${UPSTREAM}/forks`, { body: { default_branch_only: true } })
+    try {
+      await api('POST', `/repos/${UPSTREAM}/forks`, { body: { default_branch_only: true } })
+    } catch (e) {
+      if (/403/.test(String(e.message))) {
+        throw new Error(
+          `fork refused (403): a fine-grained token cannot fork a repository it does not own.\n` +
+            `  Fork it in the browser instead (https://github.com/${UPSTREAM}/fork), then re-run\n` +
+            `  this script — it will find the existing fork and continue with the entry + PR.`,
+        )
+      }
+      throw e
+    }
     for (let i = 0; i < 20; i++) {
       if (DRY) break
       await new Promise((r) => setTimeout(r, 3000))
