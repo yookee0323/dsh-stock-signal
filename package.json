@@ -33,11 +33,11 @@
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sharpenwei/dsh-stock-signal.git"
+    "url": "git+https://github.com/yookee0323/dsh-stock-signal.git"
   },
-  "homepage": "https://github.com/sharpenwei/dsh-stock-signal#readme",
+  "homepage": "https://github.com/yookee0323/dsh-stock-signal#readme",
   "bugs": {
-    "url": "https://github.com/sharpenwei/dsh-stock-signal/issues"
+    "url": "https://github.com/yookee0323/dsh-stock-signal/issues"
   },
   "exports": {
     ".": "./index.js",
