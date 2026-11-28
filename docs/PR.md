@@ -1,11 +1,36 @@
-# 索引 PR 模板（复制到 GitHub）
+# 索引 PR（提交到 awesome-dsh-plugin）
 
-仓库：<https://github.com/awesome-dsh-plugin/awesome-dsh-plugin>
+**规则变了（2026-11-28 实测确认）**：两个 README 现在由脚本生成，**不要手工编辑 README**。
+一个插件一个 YAML 文件，放在 `data/plugins/` 下，文件名 = 仓库地址推出的 slug。
+
+- 文件名：`data/plugins/<owner>__dsh-stock-signal.yml`
+- 分类：`market`（合法取值之一，与 `suifei/dsh-market-lens` 同节）
+- PR 一次只加这一个文件（上限 3 条）
+
+## 要新建的文件（复制即用，把 `<owner>` 换成你的 GitHub 用户名）
+
+```yaml
+url: https://github.com/<owner>/dsh-stock-signal
+name: <owner>/dsh-stock-signal
+category: market
+icon: https://raw.githubusercontent.com/<owner>/dsh-stock-signal/main/docs/icon-180.png
+description:
+  en: "Technical buy and sell signals for A-share, Hong Kong and US tickers: MA, MACD, KDJ, BOLL, volume and divergence rules scored into one verdict, with an entry range, stop, targets and the ticker's own past hit rate, shown in a sidebar K-line board and available as one chat tool. Read-only delayed close data; it never places orders."
+  zh: "A 股、港股、美股的买卖点分析：把均线、MACD、KDJ、BOLL、量价与背离规则打成一个结论，给出参考区间、止损、目标与该票历史胜率，配侧边栏 K 线看板和对话工具。只读延时收盘数据，不下单。"
+```
+
+要点（CI 会查 / 评审会看）：
+
+- `description.en` 必填、单行、以句号结尾；**含 `: ` 必须加引号**（上面已加）。
+- `name` 必须是 `owner/repo` 形状，`url` 必须是 `https://github.com/owner/repo`。
+- `icon` 必须是 **GitHub 托管的位图**（png/jpg/webp）——用仓库里的 `docs/icon-180.png`（180×180，由 `icon.svg` 渲染），不要用 SVG。
+- 不要写 `npm:` 字段（会被校验拒绝；npm 包与仓库的关联由 registry 自动匹配）。
+- 描述只写功能、不写营销词，且必须与代码一致。
 
 ## PR 标题
 
 ```text
-Add dsh-stock-signal (market)
+Add <owner>/dsh-stock-signal (market)
 ```
 
 ## PR 正文
@@ -13,11 +38,7 @@ Add dsh-stock-signal (market)
 ```markdown
 ### What
 
-Adds `dsh-stock-signal` to the **market** section.
-
-- npm: `dsh-stock-signal@0.1.0`
-- repo: https://github.com/<user>/dsh-stock-signal
-- category: `market`
+Adds one entry file: `data/plugins/<owner>__dsh-stock-signal.yml` (category `market`).
 
 ### What it does
 
@@ -27,29 +48,28 @@ sidebar board (candlesticks + MA/BOLL + B/S markers, verdict card, entry zone,
 stop, targets, recent signals and the ticker's own historical hit rate).
 
 Read-only delayed public data from EastMoney. No trading, no Level-2, no account
-access, no telemetry. Single dependency-free bundle (host half only imports
-`node:` builtins), `dsh.bundle.patch` declared, `dsh.client.platform: web`.
+access, no telemetry. Dependency-free host half (only `node:` builtins),
+`dsh.bundle.patch` declared, `dsh.client.platform: web`.
 
 ### Checklist
 
-- [x] `package.json` declares `dsh.bundle.patch`
-- [x] `icon` is an in-package SVG (695 B)
-- [x] `files` covers every runtime file; no runtime dependencies
-- [x] MIT license, LICENSE in repo
-- [x] `engines.dsh >= 0.2.0`, `engines.node >= 20`
-- [x] installed on a real profile and exercised (tool + panel screenshots in `docs/`)
-- [x] repo topic `dsh-plugin`
-- [x] one entry per PR
+- [x] `package.json` declares `dsh.bundle.patch` + `cordis.patch.yml` at the repo root
+- [x] repo has real, working code (installed on a live profile; screenshots in `docs/`)
+- [x] repo topic `dsh-plugin` added
+- [x] repo is more than 1 day old
+- [x] `description.en` is one line, ends with a period, matches the code
+- [x] single entry file, category `market`
+- [x] MIT license + `LICENSE` in repo
 ```
 
-## README.md 里加的一行（market 节，按字母序）
+## 提 PR 前自查
 
-```markdown
-- [dsh-stock-signal](https://github.com/<user>/dsh-stock-signal) - Stock buy/sell signals: MA/MACD/KDJ/BOLL/volume/divergence scoring for A-shares, HK and US, as a chat tool plus a sidebar board with candlesticks, entry zone, stop, targets and the ticker's historical hit rate (read-only delayed data, no trading).
-```
-
-## README.zh.md 里加的一行
-
-```markdown
-- [dsh-stock-signal](https://github.com/<user>/dsh-stock-signal) - 买卖点：用 MA/MACD/KDJ/BOLL/量价/背离给 A 股、港股、美股打分的买卖点工具与侧边栏看板，带 K 线、参考区间/止损/目标与该票历史信号胜率（只读延时数据，不下单）。
-```
+| 项 | 要求 | 本仓库状态 |
+|---|---|---|
+| `package.json` 有 `dsh.bundle` | `<repo>/package.json` | ✅ `{"bundle":{"patch":"./cordis.patch.yml"}}` |
+| `cordis.patch.yml` 在仓库根 | 同目录 | ✅ |
+| 真实可用的代码 | 非占位/纯 README | ✅ 已装进真实 profile 并实测 |
+| 仓库满 1 天 | 自动检查 | ⏳ 推上去 24h 后才能过 |
+| topic `dsh-plugin` | 自动检查 | ⏳ push 后加 |
+| 截图 | 推荐 | ✅ `screenshots.json` → `docs/screenshot-*.png` |
+| 图标 | 可选，位图 | ✅ `docs/icon-180.png` |

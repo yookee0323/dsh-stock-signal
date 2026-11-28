@@ -11,3 +11,4 @@
 - 收益统计按信号方向计（卖点后下跌记为正），表格的胜率 / 均值 / 最好 / 最差同一把尺子。
 - 复权处理：默认前复权；长历史出现非正价格时自动改用后复权并等比换算到最新真实收盘，页脚标注口径。
 - 操作区间加 ±1.5×ATR 上限，避免月线给出无法执行的超宽区间。
+- 上架材料：`screenshots.json`（1–8 张，路径在仓库内）、`docs/icon-180.png`（180×180 位图，市场卡片用）、`docs/PR.md`（`data/plugins/<owner>__dsh-stock-signal.yml` 条目与 PR 正文）、`scripts/publish-github.mjs`（建仓库 / push / 加 topic / fork / 建条目 / 开 PR，校验仓库满 1 天）。
