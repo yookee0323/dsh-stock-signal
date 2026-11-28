@@ -43,12 +43,16 @@ $node = $env:DSH_NODE_EXECUTABLE
 # 期望：19 files / tarball ≈ 315 KB / "--dry-run: nothing sent."
 ```
 
-然后真发（token 在 https://www.npmjs.com/settings/<user>/tokens 创建，类型选 **Automation**）：
+然后真发（token 在 https://www.npmjs.com/settings/<user>/tokens 创建，类型选 **Automation**）。
+把 token 写进 `publish.env`（从 `publish.env.example` 复制，已被 `.gitignore` 排除，不要贴进聊天），再跑：
 
 ```powershell
-$env:NPM_TOKEN = 'npm_xxx'
-& $node scripts\publish-npm.mjs
+$env:ELECTRON_RUN_AS_NODE=1
+$node = $env:DSH_NODE_EXECUTABLE
+& $node scripts\publish-npm.mjs --token-file=publish.env
 ```
+
+不想落盘就直接给环境变量：`$env:NPM_TOKEN = 'npm_xxx'; & $node scripts\publish-npm.mjs`。
 
 判据：脚本打印 `PUT ... -> 201`，并且 `npm view dsh-stock-signal version`（或
 `curl https://registry.npmjs.org/dsh-stock-signal` 看 `dist-tags.latest`）= `0.1.0`。

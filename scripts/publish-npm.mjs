@@ -19,6 +19,18 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const dryRun = process.argv.includes('--dry-run')
 const tag = 'latest'
 
+/* optional KEY=VALUE file so the token never has to be pasted into a shell or chat */
+const tokenFileArg = process.argv.find(a => a.startsWith('--token-file='))
+if (tokenFileArg) {
+  const path = tokenFileArg.slice('--token-file='.length).replace(/^["']|["']$/g, '')
+  const text = readFileSync(path, 'utf8')
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.+?)\s*$/)
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '')
+  }
+  console.log(`token file  ${path}`)
+}
+
 /* ---------- collect files the way npm does ---------- */
 const ALWAYS = ['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md']
 const files = []
@@ -119,8 +131,9 @@ if (dryRun) {
 const token = process.env.NPM_TOKEN
 const registry = (process.env.NPM_REGISTRY ?? 'https://registry.npmjs.org').replace(/\/$/, '')
 if (!token) {
-  console.error('\nNPM_TOKEN is not set. Create a token at https://www.npmjs.com/settings/<user>/tokens (type: Automation) and rerun:')
+  console.error('\nNPM_TOKEN is not set. Create a token at https://www.npmjs.com/settings/<user>/tokens (type: Automation) and either:')
   console.error('  NPM_TOKEN=npm_xxx node scripts/publish-npm.mjs')
+  console.error('  node scripts/publish-npm.mjs --token-file=publish.env   # file with NPM_TOKEN=npm_xxx')
   process.exit(2)
 }
 

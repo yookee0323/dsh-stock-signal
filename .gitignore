@@ -3,3 +3,8 @@ node_modules/
 *.tgz
 *.log
 .DS_Store
+
+# 凭据文件：永不提交
+publish.env
+.env
+*.env
