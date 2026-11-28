@@ -110,6 +110,8 @@ $env:ELECTRON_RUN_AS_NODE = 1
 | 索引规模 | 7156 条，`market` 分类 82 条 |
 | npm 包名 | `dsh-stock-signal` 未被占用（404） |
 | 插件可用 | 已装进本机 profile 并实测：工具 `stock_signal` + 侧边栏看板（截图见 `docs/`） |
+| 条目真伪校验 | 用上游自己的 `data/plugins` 读取器 + `validateEntries()` 跑过：**0 problems**，文件名与 `slugFor(url)` 完全一致 |
+| 干净检出 | `git archive` 导出的仓库内容单独跑过探测：host 契约 `["tools","webServer"]`、client 60 键 locale、插槽两处，全部通过 |
 
 ## 收录之后
 
