@@ -58,19 +58,30 @@ stock_signal({ symbol: "腾讯", period: "month" })    // 中文名 / 拼音 / �
 
 ## 安装
 
-市场里点安装，或：
+在市场页点安装，或在本机终端执行任意一条（等价，选一个）：
 
 ```text
-plugin_manager action:install_bundle target:dsh-stock-signal
+dsh plugin add github:yookee0323/dsh-stock-signal
+dsh plugin add https://github.com/yookee0323/dsh-stock-signal/releases/download/v0.1.0/dsh-stock-signal-0.1.0.tgz
 ```
 
-本机目录调试：
+**Install** — from the market page, or in a terminal:
 
 ```text
-plugin_manager action:install_bundle target:"<本目录绝对路径>"
+dsh plugin add github:yookee0323/dsh-stock-signal
+dsh plugin add https://github.com/yookee0323/dsh-stock-signal/releases/download/v0.1.0/dsh-stock-signal-0.1.0.tgz
 ```
 
-要求 DSH ≥ 0.2.0、Web GUI、Node ≥ 20。
+装完后重启会话即可看到侧边栏「买卖点」图标与 `stock_signal` 工具；已收录进市场后，也可以在会话里用
+`plugin_manager action:install_bundle target:dsh-stock-signal` 安装。
+
+本机目录调试（不经过 registry/GitHub）：
+
+```text
+dsh plugin add file:"<本仓库目录的绝对路径>"
+```
+
+要求 DSH ≥ 0.2.0、Web GUI、Node ≥ 20。插件零运行时依赖、无构建步骤，因此不会触发 `allowBuilds` 提示。
 
 ## 兼容与维护
 
