@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="买卖点">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#3b5bdb"/>
+  <g stroke-linecap="round">
+    <line x1="18" y1="14" x2="18" y2="48" stroke="#ffffff" stroke-width="4"/>
+    <rect x="13" y="22" width="10" height="16" rx="2" fill="#ffffff"/>
+    <line x1="32" y1="18" x2="32" y2="52" stroke="#ffd43b" stroke-width="4"/>
+    <rect x="27" y="30" width="10" height="14" rx="2" fill="#ffd43b"/>
+    <line x1="46" y1="12" x2="46" y2="42" stroke="#ffffff" stroke-width="4"/>
+    <rect x="41" y="18" width="10" height="12" rx="2" fill="#ffffff" fill-opacity="0.7"/>
+  </g>
+</svg>

@@ -1,0 +1,75 @@
+{
+  "name": "dsh-stock-signal",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Stock buy/sell signals for DeepSeek Harness: MA/MACD/KDJ/BOLL/volume/divergence scoring for A-shares, HK and US — a chat tool plus a sidebar board with candlesticks, entry zone, stop, targets and historical hit rate.",
+  "meta": {
+    "title": "买卖点",
+    "description": "侧边栏「买卖点」看板：K 线 + 买卖点标记 + 结论与评分 + 参考区间/止损/目标 + 历史胜率；也可以在对话里直接用 stock_signal 工具问任何一只票。",
+    "detail": "docs/DETAIL.md"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "stock",
+    "stocks",
+    "stock-signal",
+    "buy-sell",
+    "kline",
+    "candlestick",
+    "technical-analysis",
+    "macd",
+    "kdj",
+    "bollinger",
+    "a-share",
+    "hk-stocks",
+    "us-stocks"
+  ],
+  "author": "sharpen",
+  "license": "MIT",
+  "main": "./index.js",
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR_GITHUB_USER/dsh-stock-signal.git"
+  },
+  "homepage": "https://github.com/YOUR_GITHUB_USER/dsh-stock-signal#readme",
+  "bugs": {
+    "url": "https://github.com/YOUR_GITHUB_USER/dsh-stock-signal/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

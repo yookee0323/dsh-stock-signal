@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Buy / Sell Signals",
+    "description": "A sidebar board with candlesticks, buy/sell markers, a scored verdict, reference entry zone, stop and targets, plus the historical hit-rate of this instrument's signals; also exposes a stock_signal tool for chat.",
+    "detail": "docs/DETAIL.md"
+  }
+}

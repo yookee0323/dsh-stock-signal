@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "买卖点",
+    "description": "侧边栏「买卖点」看板：K 线 + 买卖点标记 + 结论与评分 + 参考区间/止损/目标 + 历史胜率；也可以在对话里直接用 stock_signal 工具问任何一只票。",
+    "detail": "docs/DETAIL.md"
+  }
+}
