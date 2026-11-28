@@ -128,7 +128,7 @@ $env:ELECTRON_RUN_AS_NODE = 1
 ### Verified after publishing (2026-11-29)
 
 - Installed the public repo into a clean profile with `dsh plugin --profile market-test add github:yookee0323/dsh-stock-signal` → `+ dsh-stock-signal 0.1.0` in 15.3 s; the profile recorded `dsh.profile.bundles: ["@deepseek-ai/dsh-base", "dsh-stock-signal"]` and `cordis.patch.yml` stayed empty, so the bundle patches itself.
-- `node scripts/check-listed.mjs` reads the newest `dsh-plugin-catalog`, finds an entry by repository URL and prints the market card fields; validated on `suifei/dsh-market-lens` (LISTED, 0.34.8) before we are listed.
+- `node scripts/check-listed.mjs` answers both halves of "am I published yet": it probes the live market page (`/p/<owner>/<repo>/`) and scans the newest `dsh-plugin-catalog` for the entry, then prints the card fields. Validated both ways — `suifei/dsh-market-lens` reports `site 200 (LIVE)` + `LISTED` (0.34.8), ours reports `404` + `NOT LISTED IN THE CATALOG YET` (exit 1), and the site can go live before the catalog rebuild does.
 - Release `v0.1.0` carries the prebuilt tarball `dsh-stock-signal-0.1.0.tgz` (319 138 B): downloading the public asset returns 200 + gzip magic, and a clean profile installs straight from that URL (`dsh plugin --profile market-test2 add <tarball url>` → `+ dsh-stock-signal 0.1.0` in 9.2 s, bundle auto-registered).
 - The PR entry now includes `tarball:` pointing at that release asset, so the market page can offer the tarball install path and count release downloads; the upstream validator re-run reports `UPSTREAM VALIDATOR: 0 problems` with the field in place.
 - Release assets feed the card's `githubReleaseDownloads` figure, which is counted separately from npm downloads and never added to it.

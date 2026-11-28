@@ -36,9 +36,28 @@ if (!WANT) {
 
 const REGISTRY = 'https://registry.npmjs.org'
 const CATALOG = 'dsh-plugin-catalog'
+const SITE = 'https://awesome-dsh-plugin.com'
 
 function say(message) {
   console.log(message)
+}
+
+/**
+ * The market site renders one page per plugin. It is rebuilt from the index on
+ * its own schedule, so it can go live before or after the npm catalog does —
+ * checking both tells you which half has caught up.
+ */
+async function sitePage() {
+  const url = `${SITE}/p/${OWNER}/${REPO}/`
+  try {
+    const res = await fetch(url, {
+      headers: { 'user-agent': 'dsh-stock-signal-check' },
+      signal: AbortSignal.timeout(15000),
+    })
+    return { url, status: res.status, live: res.ok }
+  } catch (error) {
+    return { url, status: `unreachable (${error.message})`, live: false }
+  }
 }
 
 /** Read the `index.json` out of the catalog tarball. */
@@ -60,8 +79,16 @@ function indexFromTarball(buffer) {
 }
 
 async function main() {
+  const page = await sitePage()
+  say(`site page: ${page.url}`)
+  say(`site status: ${page.status}${page.live ? ' (LIVE)' : ''}`)
+  say('')
+
   say(`catalog: ${REGISTRY}/${CATALOG}`)
-  const meta = await fetch(`${REGISTRY}/${CATALOG}`, { headers: { 'user-agent': 'dsh-stock-signal-check' } })
+  const meta = await fetch(`${REGISTRY}/${CATALOG}`, {
+    headers: { 'user-agent': 'dsh-stock-signal-check' },
+    signal: AbortSignal.timeout(20000),
+  })
   if (!meta.ok) throw new Error(`registry said ${meta.status}`)
   const info = await meta.json()
   const latest = info['dist-tags']?.latest
@@ -69,7 +96,10 @@ async function main() {
   if (!latest || !version?.dist?.tarball) throw new Error('catalog has no latest version')
   say(`latest catalog version: ${latest} (published ${info.time?.[latest] || 'unknown'})`)
 
-  const tarball = await fetch(version.dist.tarball, { headers: { 'user-agent': 'dsh-stock-signal-check' } })
+  const tarball = await fetch(version.dist.tarball, {
+    headers: { 'user-agent': 'dsh-stock-signal-check' },
+    signal: AbortSignal.timeout(120000),
+  })
   if (!tarball.ok) throw new Error(`tarball said ${tarball.status}`)
   const index = indexFromTarball(Buffer.from(await tarball.arrayBuffer()))
   const plugins = index.plugins || index.items || []
@@ -87,8 +117,13 @@ async function main() {
 
   if (!hit) {
     say('')
-    say(`NOT LISTED YET — no entry for ${OWNER}/${REPO}`)
+    say(`NOT LISTED IN THE CATALOG YET — no entry for ${OWNER}/${REPO}`)
     say('the catalog rebuilds daily after the index PR is merged; re-run this check tomorrow')
+    if (page.live) {
+      say('')
+      say('the market page is already live, though — the site caught up first')
+      process.exit(0)
+    }
     process.exit(1)
   }
 
