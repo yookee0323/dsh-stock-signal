@@ -38,7 +38,7 @@ Add sharpenwei/dsh-stock-signal (market)
 ```markdown
 ### What
 
-Adds one entry file: `data/plugins/sharpenwei__dsh-stock-signal.yml` (category `market`).
+Adds one entry file: `data/plugins/yookee0323__dsh-stock-signal.yml` (category `market`).
 
 ### What it does
 
@@ -60,6 +60,31 @@ access, no telemetry. Dependency-free host half (only `node:` builtins),
 - [x] `description.en` is one line, ends with a period, matches the code
 - [x] single entry file, category `market`
 - [x] MIT license + `LICENSE` in repo
+
+### How this differs from the stock plugins already listed
+
+The catalog already has quote panels, screeners and market dashboards
+(`dsh-market-lens`, `dsh-stock-bar`, `dsh-quotes`, `dsh-leekbox` and others) —
+this one deliberately does not compete with them on live quotes. It answers a
+different question: *for this one ticker, is this a buy, a sell, or wait, and
+where exactly?*
+
+- **One verdict per ticker, not a screen of many.** 12 rules (MA cross, MACD
+  cross, KDJ extremes, BOLL re-entry, volume confirmation, MACD divergence)
+  collapse into a single -10...+10 score with published thresholds; the same
+  numbers are shown for A-shares, HK and US with the same code path.
+- **An actionable plan, not just an indicator readout.** Every verdict carries a
+  reference zone (capped at ±1.5xATR so it stays executable), an invalidation
+  level, and targets picked from structure where possible.
+- **The ticker's own record.** Hit rate, average and best/worst realised move for
+  that ticker's past buy and sell signals, measured in the signal's direction and
+  using only bars whose 10-bar horizon has closed.
+- **Reasons can disagree with the verdict, on purpose.** A fresh opposing cross is
+  surfaced as a `反向` / counter-signal instead of being averaged away, so the
+  verdict and its reasons never contradict each other.
+
+No order placement, no account binding, no key required: read-only delayed close
+data from a public source.
 ```
 
 ## 提 PR 前自查
@@ -69,7 +94,7 @@ access, no telemetry. Dependency-free host half (only `node:` builtins),
 | `package.json` 有 `dsh.bundle` | `<repo>/package.json` | ✅ `{"bundle":{"patch":"./cordis.patch.yml"}}` |
 | `cordis.patch.yml` 在仓库根 | 同目录 | ✅ |
 | 真实可用的代码 | 非占位/纯 README | ✅ 已装进真实 profile 并实测 |
-| 仓库满 1 天 | 自动检查（`MIN_AGE_DAYS = 1`） | ⏳ 当天提 PR 只会红这一条；上游 `regate.yml` 每 6 小时重跑，24h 后自动变绿，**不用重提** |
-| topic `dsh-plugin` | 自动检查 | ⏳ push 后加 |
+| 仓库满 1 天 | 自动检查（`MIN_AGE_DAYS = 1`） | ✅ 实测首提（仓库建好 28 分钟）CI 即 `success`；若被年龄门拦下，上游 `regate.yml` 每 6 小时重跑、24h 后自动变绿，**不用重提** |
+| topic `dsh-plugin` | 自动检查 | ✅ 已加（另加 `dsh`/`stock`/`technical-analysis`） |
 | 截图 | 推荐 | ✅ `screenshots.json` → `docs/screenshot-*.png` |
 | 图标 | 可选，位图 | ✅ `docs/icon-180.png` |
