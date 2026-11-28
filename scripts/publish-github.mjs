@@ -6,7 +6,7 @@
 //
 // No runtime dependencies: node: builtins only. Every step is idempotent and
 // prints what it did, so re-running after a failure is safe.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,6 +27,7 @@ function arg(name, fallback = '') {
   return next && !next.startsWith('--') ? next : 'true'
 }
 const DRY = process.argv.includes('--dry-run')
+const PREPARE = process.argv.includes('--prepare')
 const SKIP_PR = process.argv.includes('--skip-pr')
 const FORCE_PR = process.argv.includes('--force-pr')
 const TOKEN_FILE = arg('token-file')
@@ -96,6 +97,10 @@ function git(args, { allowFail = false } = {}) {
   return { ok: res.status === 0, out: (res.stdout || '').trim(), err: (res.stderr || '').trim() }
 }
 
+function canWrite() {
+  return !DRY || PREPARE
+}
+
 function mask(value) {
   return value.length <= 8 ? '***' : `${value.slice(0, 4)}…${value.slice(-4)}`
 }
@@ -110,7 +115,28 @@ function replacePlaceholders(owner) {
     if (!before.includes('YOUR_GITHUB_USER') && !before.includes('<owner>')) continue
     const after = before.split('YOUR_GITHUB_USER').join(owner).split('<owner>').join(owner)
     if (after !== before) {
-      if (!DRY) writeFileSync(abs, after, 'utf8')
+      if (canWrite()) writeFileSync(abs, after, 'utf8')
+      changed.push(rel)
+    }
+  }
+  return changed
+}
+
+function alignOwner(owner) {
+  const files = ['package.json', 'README.md', 'docs/PR.md', 'PUBLISHING.md', 'screenshots.json']
+  const changed = []
+  const swaps = [
+    [/\bgithub\.com\/[A-Za-z0-9_.-]+\/dsh-stock-signal/g, `github.com/${owner}/${REPO_NAME}`],
+    [/\braw\.githubusercontent\.com\/[A-Za-z0-9_.-]+\/dsh-stock-signal/g, `raw.githubusercontent.com/${owner}/${REPO_NAME}`],
+  ]
+  for (const rel of files) {
+    const abs = join(ROOT, rel)
+    if (!existsSync(abs)) continue
+    const before = readFileSync(abs, 'utf8')
+    let after = before
+    for (const [pattern, next] of swaps) after = after.replace(pattern, next)
+    if (after !== before) {
+      if (canWrite()) writeFileSync(abs, after, 'utf8')
       changed.push(rel)
     }
   }
@@ -133,32 +159,81 @@ function entryYaml(owner) {
   ].join('\n')
 }
 
-function validateEntry(text, owner) {
-  const problems = []
-  const flat = {}
-  for (const line of text.split('\n')) {
-    const m = /^([a-z]+):\s*(.*)$/.exec(line)
-    if (m) flat[m[1]] = m[2]
-    const nested = /^  ([a-z]{2}):\s*"(.*)"$/.exec(line)
-    if (nested) flat[`description.${nested[1]}`] = nested[2]
-  }
-  const url = flat.url || ''
-  const name = flat.name || ''
-  const category = flat.category || ''
-  const en = flat['description.en'] || ''
-  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(url)) problems.push(`url is not https://github.com/owner/repo: ${url}`)
-  if (name !== `${owner}/${REPO_NAME}`) problems.push(`name should be ${owner}/${REPO_NAME}, got "${name}"`)
-  if (!CATEGORIES.includes(category)) problems.push(`category "${category}" is not in the allowed list`)
-  if (!en) problems.push('description.en is missing')
-  if (!en.endsWith('.')) problems.push('description.en must end with a period')
-  if (flat.icon && !/^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/main\/[\w./-]+\.(png|jpe?g|webp)$/.test(flat.icon)) {
-    problems.push(`icon must be a github-hosted raster: ${flat.icon}`)
-  }
-  if (/^npm:/m.test(text)) problems.push('do not add an npm: key (the catalog maps it from the registry)')
-  return problems
+// Mirrors upstream scripts/lib/entries.mjs:validateEntries (read 2026-11-28).
+const CATEGORIES = ['agi', 'ui', 'usage', 'theme', 'model', 'identity', 'session', 'memory', 'tools', 'wsl', 'browser', 'vision', 'voice', 'docs', 'skill', 'workflow', 'git', 'notify', 'dev', 'security', 'remote', 'market', 'fun']
+const ENTRY_KEYS = new Set(['url', 'name', 'category', 'description', 'icon', 'tarball'])
+const ICON_HOSTS = new Set(['raw.githubusercontent.com', 'user-images.githubusercontent.com', 'camo.githubusercontent.com', 'github.com'])
+const ICON_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp']
+const LOCALES = ['en', 'zh']
+
+function unquote(raw) {
+  const v = String(raw || '').trim()
+  if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1)
+  if (v.length >= 2 && v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1)
+  return v
 }
 
-const CATEGORIES = ['agi', 'ui', 'usage', 'theme', 'model', 'identity', 'session', 'memory', 'tools', 'wsl', 'browser', 'vision', 'voice', 'docs', 'skill', 'workflow', 'git', 'notify', 'dev', 'security', 'remote', 'market', 'fun']
+function parseEntry(text) {
+  const flat = {}
+  const description = {}
+  const quotedLocales = new Set()
+  let inDescription = false
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue
+    const top = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
+    if (top && !line.startsWith(' ')) {
+      inDescription = top[1] === 'description'
+      if (!inDescription) flat[top[1]] = top[2] === '' ? undefined : unquote(top[2])
+      continue
+    }
+    const nested = /^\s+([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
+    if (nested && inDescription) {
+      description[nested[1]] = unquote(nested[2])
+      if (nested[2].trim().startsWith('"')) quotedLocales.add(nested[1])
+    }
+  }
+  return { ...flat, description, quotedLocales }
+}
+
+function validateEntry(text, owner, fileBase) {
+  const problems = []
+  const e = parseEntry(text)
+  const extra = Object.keys(e).filter((k) => k !== 'description' && k !== 'quotedLocales' && !ENTRY_KEYS.has(k))
+  if (extra.length) problems.push(`unknown field(s) ${extra.map((k) => `"${k}"`).join(', ')} — allowed: ${[...ENTRY_KEYS].join(', ')}`)
+  const wantBase = `${owner}__${REPO_NAME}`
+  if (fileBase !== wantBase) problems.push(`filename must match the url — expected ${wantBase}.yml (got ${fileBase}.yml)`)
+  const url = String(e.url || '')
+  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(url)) problems.push(`url is not https://github.com/owner/repo: ${url || '(missing)'}`)
+  const urlOwner = (/^https:\/\/github\.com\/([\w.-]+)\//.exec(url) || [])[1] || ''
+  if (urlOwner && urlOwner !== owner) problems.push(`url owner "${urlOwner}" does not match "${owner}"`)
+  const name = String(e.name || '')
+  if (name && name.toLowerCase() !== `${owner}/${REPO_NAME}`.toLowerCase()) problems.push(`name should be ${owner}/${REPO_NAME}, got "${name}"`)
+  if (!CATEGORIES.includes(String(e.category || ''))) problems.push(`category must be one of ${CATEGORIES.join(', ')} (got "${e.category || ''}")`)
+  const d = e.description || {}
+  if (typeof d.en !== 'string' || !d.en.trim()) problems.push('description.en is required')
+  for (const loc of Object.keys(d)) {
+    if (!LOCALES.includes(loc)) problems.push(`description.${loc}: the site renders only ${LOCALES.join(' and ')}`)
+    else if (typeof d[loc] === 'string' && !d[loc].trim()) problems.push(`description.${loc} is present but empty — omit it instead`)
+    else if (typeof d[loc] === 'string' && d[loc].includes(': ') && !e.quotedLocales.has(loc)) {
+      problems.push(`description.${loc} contains ": " and must be quoted, or YAML reads it as a nested key`)
+    }
+  }
+  const icon = String(e.icon || '')
+  if (!icon) {
+    problems.push('icon is required (a raster image hosted on GitHub)')
+  } else {
+    let host = ''
+    try { host = new URL(icon).host } catch {}
+    if (!ICON_HOSTS.has(host)) problems.push(`icon must be hosted on GitHub (got ${host || icon})`)
+    const lower = icon.toLowerCase()
+    if (!ICON_EXTENSIONS.some((ext) => lower.endsWith(ext))) problems.push(`icon must be a raster image (${ICON_EXTENSIONS.join(', ')})`)
+  }
+  const tarball = String(e.tarball || '')
+  if (tarball && !/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/.+\.tgz$/.test(tarball)) {
+    problems.push('tarball must point at a GitHub release asset ending in .tgz')
+  }
+  return problems
+}
 
 function prBody(owner) {
   return [
@@ -188,9 +263,111 @@ function prBody(owner) {
   ].join('\n')
 }
 
+function selfTest() {
+  const owner = 'octo-cat'
+  const base = `${owner}__${REPO_NAME}`
+  const good = entryYaml(owner)
+  const dropLocale = (loc) => good.split('\n').filter((l) => !l.startsWith(`  ${loc}: `)).join('\n')
+  const replaceLine = (prefix, next) => good.split('\n').map((l) => (l.startsWith(prefix) ? next : l)).join('\n')
+  const cases = [
+    ['accepts the generated entry', good, base, 0],
+    ['rejects a filename that does not match the url', good, `${owner}__other-repo`, 1],
+    ['rejects an unknown key', `${good}npm: ${REPO_NAME}\n`, base, 1],
+    ['rejects a category outside the list', replaceLine('category: ', 'category: stocks'), base, 1],
+    ['rejects an unquoted description containing ": "', replaceLine('  en: ', '  en: Signals for stocks: rated daily.'), base, 1],
+    ['rejects a missing description.en', dropLocale('en'), base, 1],
+    ['rejects a third locale', `${good}  ja: "説明"\n`, base, 1],
+    ['rejects a non-GitHub icon host', replaceLine('icon: ', 'icon: https://example.com/a.png'), base, 1],
+    ['rejects an SVG icon', replaceLine('icon: ', `icon: https://raw.githubusercontent.com/${owner}/${REPO_NAME}/main/icon.svg`), base, 1],
+  ]
+  let failures = 0
+  for (const [label, text, fileBase, expected] of cases) {
+    const problems = validateEntry(text, owner, fileBase)
+    const ok = expected === 0 ? problems.length === 0 : problems.length > 0
+    if (!ok) failures += 1
+    console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${problems.length ? ` → ${problems[0]}` : ''}`)
+  }
+  console.log(failures ? `\n${failures} self-test case(s) failed` : '\nall self-test cases passed')
+  process.exit(failures ? 1 : 0)
+}
+
+async function publicJson(url) {
+  try {
+    const res = await fetch(url, {
+      headers: { 'user-agent': 'dsh-stock-signal-publish-check', accept: 'application/json' },
+      signal: AbortSignal.timeout(20000),
+    })
+    let body = null
+    try { body = await res.json() } catch {}
+    return { status: res.status, body }
+  } catch (err) {
+    return { status: 0, error: String(err && err.message ? err.message : err) }
+  }
+}
+
+function ownerFromPkg(pkg) {
+  const url = String(pkg.repository?.url || '')
+  const m = /github\.com[/:]([A-Za-z0-9_.-]+)\//.exec(url)
+  return m && m[1] !== 'YOUR_GITHUB_USER' ? m[1] : ''
+}
+
+async function check() {
+  const problems = []
+  const say = (ok, label, extra = '') => {
+    console.log(`  ${ok === true ? 'ok   ' : ok === false ? 'BLOCK' : 'info '}  ${label}${extra ? ` — ${extra}` : ''}`)
+    if (ok === false) problems.push(label)
+  }
+  console.log('publish readiness check (no token, no writes)\n')
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const owner = (OWNER_HINT || ownerFromPkg(pkg)).trim()
+  console.log('local')
+  say(pkg.name === REPO_NAME, 'package name', pkg.name)
+  say(Boolean(pkg.dsh?.bundle?.patch), 'dsh.bundle.patch declared', pkg.dsh?.bundle?.patch || 'missing')
+  say(Array.isArray(pkg.files) && pkg.files.includes('client.js'), 'package.json files[] lists the client bundle')
+  const icon = join(ROOT, 'docs/icon-180.png')
+  const iconBytes = existsSync(icon) ? statSync(icon).size : 0
+  say(iconBytes > 0 && iconBytes <= 256 * 1024, 'icon-180.png under 256 KiB', `${iconBytes} B`)
+  for (const shot of ['docs/screenshot-daily.png', 'docs/screenshot-monthly.png']) {
+    const bytes = existsSync(join(ROOT, shot)) ? statSync(join(ROOT, shot)).size : 0
+    say(bytes > 0 && bytes <= 5 * 1024 * 1024, shot, `${bytes} B`)
+  }
+  say(!readFileSync(join(ROOT, 'package.json'), 'utf8').includes('YOUR_GITHUB_USER'), 'no placeholders left in package.json')
+  if (!owner) {
+    say(undefined, 'owner unknown', 'pass --user=<github login> or fill publish.env')
+  } else {
+    console.log(`  info   owner assumed: ${owner}`)
+  }
+  console.log('\nentry (mirrors upstream scripts/lib/entries.mjs)')
+  const yaml = entryYaml(owner || 'somebody')
+  const entryProblems = validateEntry(yaml, owner || 'somebody', `${owner || 'somebody'}__${REPO_NAME}`)
+  for (const problem of entryProblems) say(false, 'entry rejected', problem)
+  say(entryProblems.length === 0, 'entry YAML validates')
+
+  if (owner) {
+    console.log('\nremote (public API, read-only)')
+    const user = await publicJson(`https://api.github.com/users/${owner}`)
+    say(user.status === 200, `github user ${owner}`, user.status === 200 ? `created ${user.body?.created_at}` : `HTTP ${user.status}${user.error ? ` ${user.error}` : ''}`)
+    const repo = await publicJson(`https://api.github.com/repos/${owner}/${REPO_NAME}`)
+    say(repo.status === 404, `repo name ${owner}/${REPO_NAME}`, repo.status === 404 ? 'available' : `HTTP ${repo.status}`)
+    const npm = await publicJson(`https://registry.npmjs.org/${REPO_NAME}`)
+    say(npm.status === 404, `npm name ${REPO_NAME}`, npm.status === 404 ? 'available (optional step)' : `HTTP ${npm.status}`)
+  }
+
+  console.log('\nverdict')
+  if (!problems.length) {
+    console.log('  READY — the only thing missing is a GitHub token in publish.env')
+    console.log('  next: node scripts\\publish-github.mjs --token-file=publish.env')
+    return 0
+  }
+  console.log(`  BLOCKED by ${problems.length} item(s) above`)
+  return 1
+}
+
 async function main() {
+  if (process.argv.includes('--self-test')) return selfTest()
+  if (process.argv.includes('--check')) return check()
   console.log('dsh-stock-signal → GitHub + awesome-dsh-plugin')
-  console.log(`mode: ${DRY ? 'DRY RUN (no writes)' : 'LIVE'}`)
+  console.log(`mode: ${PREPARE ? 'PREPARE (local writes only)' : DRY ? 'DRY RUN (no writes)' : 'LIVE'}`)
   if (TOKEN) console.log(`github token: ${mask(TOKEN)}${TOKEN_FILE ? ` (from ${TOKEN_FILE})` : ' (from env)'}`)
 
   // --- local sanity before touching the network -----------------------------
@@ -227,9 +404,25 @@ async function main() {
 
   // --- 1. rewrite the personal placeholders ---------------------------------
   const changed = replacePlaceholders(owner)
+  const aligned = alignOwner(owner)
+  const touched = [...new Set([...changed, ...aligned])]
   console.log(`placeholders: ${changed.length ? changed.join(', ') : 'already filled in'}`)
-  if (changed.length && !DRY) {
-    git(['add', '--', ...changed])
+  if (aligned.length) console.log(`owner alignment: ${aligned.join(', ')}`)
+  if (PREPARE) {
+    if (touched.length) {
+      git(['add', '--', ...touched])
+      const staged = git(['diff', '--cached', '--name-only']).out
+      if (staged) {
+        git(['commit', '-m', `chore(release): point package metadata at github.com/${owner}`])
+        console.log(`committed metadata update (${touched.join(', ')})`)
+      }
+    }
+    console.log('\nprepared locally. next: put a GitHub token in publish.env, then')
+    console.log('  node scripts\\publish-github.mjs --token-file=publish.env')
+    return
+  }
+  if (touched.length && !DRY) {
+    git(['add', '--', ...touched])
     const staged = git(['diff', '--cached', '--name-only']).out
     if (staged) {
       git(['commit', '-m', `chore(release): point package metadata at github.com/${owner}`])
@@ -315,7 +508,7 @@ async function main() {
 
   const slug = `${owner}__${REPO_NAME}.yml`
   const content = entryYaml(owner)
-  const problems = validateEntry(content, owner)
+  const problems = validateEntry(content, owner, slug.replace(/\.yml$/, ''))
   if (problems.length) throw new Error(`entry file failed validation:\n  - ${problems.join('\n  - ')}`)
   if (DRY) console.log(`entry validates against the catalog rules:\n${content}`)
   const filePath = `${ENTRY_DIR}/${slug}`

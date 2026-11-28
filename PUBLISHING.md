@@ -27,10 +27,12 @@ NPM_TOKEN=npm_xxx        # 可选
 
 ## 一条命令做完（推荐）
 
+在插件目录（本仓库根目录）里执行：
+
 ```powershell
-cd C:\Users\sharpen\Desktop\奇火港股\dsh-plugins\dsh-stock-signal
-$env:ELECTRON_RUN_AS_NODE=1
-& $env:DSH_NODE_EXECUTABLE scripts\publish-github.mjs --token-file=publish.env
+$env:ELECTRON_RUN_AS_NODE = 1
+& $env:DSH_NODE_EXECUTABLE scripts\publish-github.mjs --check --token-file=publish.env   # 先体检，随时可跑
+& $env:DSH_NODE_EXECUTABLE scripts\publish-github.mjs --token-file=publish.env           # 真正发布
 ```
 
 它会按顺序做这些事，并且每一步都打印结果（可重复执行，已完成的步骤会跳过）：
