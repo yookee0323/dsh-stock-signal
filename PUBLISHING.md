@@ -7,60 +7,68 @@
 
 | 需要 | 用途 |
 |---|---|
-| npm 账号 | `npm publish` 发布 `dsh-stock-signal@0.1.0`（2026-11-28 查证：registry 返回 404，**包名可用**） |
+| npm 账号 / Token | 发布 `dsh-stock-signal@0.1.0`（2026-11-28 实测：registry 返回 404，**包名可用**） |
 | GitHub 账号 + 公开仓库 | 索引条目要链到源码，评审会看源码；仓库需加 topic `dsh-plugin` |
 
-我不会用你的凭据代发。下面 5 步里的命令都在本目录执行。
+凭据我不会经手；下面每一步都在本目录执行，替你做不了的那一步会写清楚。
+
+> **本机没有 `node` / `npm` / `gh`，但有 DSH 自带的 Node 运行时。**
+> 本文里 `dsh-node` 指：在 PowerShell 里先设 `$env:ELECTRON_RUN_AS_NODE=1`，再把 `$env:DSH_NODE_EXECUTABLE`
+> 当作 node 执行。第 3 步的 `scripts/publish-npm.mjs` 就是为这种情况准备的（不依赖 npm CLI）。
 
 ## 1. 把占位符换成你的 GitHub 用户名
 
-`package.json` 里三处 `YOUR_GITHUB_USER`：
-
-```bash
-npm pkg set repository.url="git+https://github.com/<user>/dsh-stock-signal.git" \
-            homepage="https://github.com/<user>/dsh-stock-signal#readme" \
-            bugs.url="https://github.com/<user>/dsh-stock-signal/issues"
-```
-
-（用 VSCode/记事本改也行，共 3 行。）
+`package.json` 里三处 `YOUR_GITHUB_USER`（repository / homepage / bugs），改 3 行即可。
 
 ## 2. 建仓库并推源码
 
-```bash
-git init -b main
-git add -A
-git commit -m "feat: dsh-stock-signal 0.1.0 — 买卖点工具与看板"
-# 在 GitHub 建空仓库 dsh-stock-signal（不要勾 README/LICENSE），然后：
-git remote add origin git@github.com:<user>/dsh-stock-signal.git
-git push -u origin main
+```powershell
+$git = 'C:\Users\sharpen\Desktop\奇火港股\tools\git\cmd\git.exe'   # 本机便携版 git
+cd C:\Users\sharpen\Desktop\奇火港股\dsh-plugins\dsh-stock-signal
+& $git remote add origin https://github.com/<user>/dsh-stock-signal.git
+& $git push -u origin main
 ```
 
-推到 GitHub 后在仓库 **About → Topics** 加：`dsh-plugin`（另有 `dsh`、`stock`、`ta`）。
+先在 GitHub 建**空**仓库 `dsh-stock-signal`（不要勾 README / LICENSE / .gitignore）。
+推完在仓库 **About → Topics** 加：`dsh-plugin`（可再加 `dsh`、`stock`、`technical-analysis`）。
 
 ## 3. 发布 npm 包
 
-```bash
-npm login
-npm pack --dry-run     # 看清将发布的文件：index.js client.js lib/ locale/ docs/ icon.svg cordis.patch.yml README LICENSE
-npm publish            # publishConfig.access=public 已配好
+先用仓库里的打包脚本自检（不联网、不写 registry）：
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE=1
+$node = $env:DSH_NODE_EXECUTABLE
+& $node scripts\publish-npm.mjs --dry-run
+# 期望：19 files / tarball ≈ 315 KB / "--dry-run: nothing sent."
 ```
 
-发布成功的判据：`npm view dsh-stock-signal version` 输出 `0.1.0`。
+然后真发（token 在 https://www.npmjs.com/settings/<user>/tokens 创建，类型选 **Automation**）：
+
+```powershell
+$env:NPM_TOKEN = 'npm_xxx'
+& $node scripts\publish-npm.mjs
+```
+
+判据：脚本打印 `PUT ... -> 201`，并且 `npm view dsh-stock-signal version`（或
+`curl https://registry.npmjs.org/dsh-stock-signal` 看 `dist-tags.latest`）= `0.1.0`。
+
+有 npm CLI 的话等价做法是 `npm publish`（`publishConfig.access=public` 已配好）。
 
 ## 4. 在干净 profile 里验证「装得上」
 
-```bash
+```text
 dsh plugin --profile clean add dsh-stock-signal
 ```
 
-（或在 GUI 的「插件 → 发现」里搜 `dsh-stock-signal` 安装。）
-重启后：侧栏出现「买卖点」图标 → 点开看到 K 线图 → 在会话里让模型调用一次 `stock_signal`。两处都出现才算真装上。
+或在 GUI 的「插件 → 发现」里搜 `dsh-stock-signal` 安装。重启后：侧栏出现「买卖点」→ 点开看到 K 线 →
+在会话里让模型调用一次 `stock_signal`。两处都出现才算真装上。
 
 ## 5. 提索引 PR
 
 仓库：`https://github.com/awesome-dsh-plugin/awesome-dsh-plugin`
 
-在 `README.md` 里「行情 / 交易」类目（即 `metadata.category: market` 那一节，与 `dsh-market-lens` 同节）按字母序加一行：
+在 `README.md` 的「行情 / 交易」类目（`metadata.category: market` 那一节，和 `dsh-market-lens` 同节）按字母序加一行：
 
 ```markdown
 - [dsh-stock-signal](https://github.com/<user>/dsh-stock-signal) - Stock buy/sell signals: MA/MACD/KDJ/BOLL/volume/divergence scoring for A-shares, HK and US, as a chat tool plus a sidebar board with candlesticks, entry zone, stop, targets and the ticker's historical hit rate (read-only delayed data, no trading).
@@ -74,28 +82,31 @@ dsh plugin --profile clean add dsh-stock-signal
 
 PR 标题：`Add dsh-stock-signal (market)`；正文按仓库 `.github/pull_request_template.md` 的清单逐条勾选。
 
-## 门槛自查（都已满足）
+## 门槛自查
 
 - [x] `package.json` 声明 `dsh.bundle.patch`（不是只有 `dsh.client`）
 - [x] `dsh.client.platform = "web"`、`immediately = true`
-- [x] `icon` 指向包内 SVG（≤256 KiB）
-- [x] `files` 覆盖全部运行文件；零运行时依赖（`dependencies` 为空）
+- [x] `icon` 指向包内 SVG（695 B ≪ 256 KiB）
+- [x] `files` 覆盖全部运行文件；**零运行时依赖**（`dependencies` 为空，只用 `node:` 内建）
 - [x] `license: MIT` + 仓库内 `LICENSE`
 - [x] `engines.dsh >= 0.2.0`、`engines.node >= 20`
 - [x] 一个 PR 只加 1 条（上限 3 条）
-- [x] 仓库满 1 天后再提（CI 会查）
 - [ ] npm 包已发布（第 3 步）
 - [ ] GitHub 仓库公开 + topic `dsh-plugin`（第 2 步）
+- [ ] 仓库满 1 天后再提 PR（CI 会查首次提交时间）
+
+## 已在本机验证过的事实（2026-11-28）
+
+| 检查 | 结果 |
+|---|---|
+| npm 包名可用 | `GET registry.npmjs.org/dsh-stock-signal` → 404 |
+| 发布用文件集合自足 | 19 个文件，仅 `node:` 内建依赖，`index.js` 可加载，`name="stock-signal"`、`inject=["tools","webServer"]` |
+| tarball 合法 | gzip + ustar，`package/` 前缀、0644，解包后可直接 import |
+| 市场类目 | `market`（行情/交易，与 `dsh-market-lens` 同节；索引里共 82 条） |
+| 插件可用 | 已装进本机 profile 并实测：工具 `stock_signal` + 侧边栏看板（截图见 `docs/`） |
 
 ## 收录之后
 
-- 目录构建每天刷新一次，通常一天内出现在市场与站点；`npm view dsh-plugin-catalog version` 变了就是新一轮构建。
-- 发新版：改 `version` + 更新 `CHANGELOG.md` → `npm publish`；索引在下一次构建带上新版本。
+- 目录每天刷新一次，通常一天内出现在市场与站点。
+- 发新版：改 `version` + 更新 `CHANGELOG.md` → 重新执行第 3 步；索引在下一次构建带上新版本。
 - 条目若被要求修改（分类不对、描述与功能不符），改 PR 的同一行重提即可。
-
-## 我可以替你做的部分
-
-本手册之外的所有代码/元数据/打包文件都已经就绪：`npm pack` 的文件集合、包名可用性、`dsh.bundle` 门槛、干净目录可加载性都已在本机验证过（见下）。
-
-- `docs/screenshot-daily.png` / `docs/screenshot-monthly.png`：README 与市场详情页用图
-- 自检脚本：`.debug/` 下不计入发布包（`.gitignore` 已排除）
