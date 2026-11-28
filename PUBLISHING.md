@@ -4,7 +4,7 @@
 
 **2026-11-28 实测确认的上架规则（与我们原来的理解不同，以此为准）：**
 
-1. 收录**只需要一个 GitHub 仓库 + 一个 PR**，PR 里只加一个 YAML 文件 `data/plugins/<owner>__<repo>.yml`。
+1. 收录**只需要一个 GitHub 仓库 + 一个 PR**，PR 里只加一个 YAML 文件 `data/plugins/sharpenwei__<repo>.yml`。
 2. 两个 README 由脚本生成，**不要手工改 README**（所以不存在「按字母序插一行」这种事了）。
 3. **npm 发包是可选加分项**（只影响市场里的下载量数字），不发也能上架、也能 `dsh plugin add <github 地址>` 安装。
 4. 硬门槛：仓库里 `package.json` 必须声明 `dsh.bundle`（只有 `dsh.client` 不行）、仓库要有真实代码、**仓库创建满 1 天**、仓库加 `dsh-plugin` topic。
@@ -36,46 +36,51 @@ $env:ELECTRON_RUN_AS_NODE=1
 它会按顺序做这些事，并且每一步都打印结果（可重复执行，已完成的步骤会跳过）：
 
 1. 校验 token → 读出你的 GitHub 登录名
-2. 把 `package.json` / `README` / `docs/PR.md` 里的 `YOUR_GITHUB_USER` 换成真实用户名（本地提交）
+2. 把 `package.json` / `docs/PR.md` / `PUBLISHING.md` 里的占位符换成真实用户名（本地提交）
 3. 建公开仓库 `dsh-stock-signal`（已存在则跳过）→ push `main`
 4. 加 topics：`dsh-plugin`、`dsh`、`stock`、`technical-analysis`
-5. fork `awesome-dsh-plugin/awesome-dsh-plugin` → 在 fork 上新建 `data/plugins/<owner>__dsh-stock-signal.yml`
-6. 开 PR（标题 `Add <owner>/dsh-stock-signal (market)`）→ 打印 PR 链接
-7. 再次校验：仓库可访问、`package.json` 能被 `dsh plugin add` 识别（`dsh.bundle` 存在）、topic 已生效
+5. 按上游 `scripts/lib/entries.mjs` 的规则校验条目 YAML（文件名 slug、允许字段、category、描述单行/引号、icon 必须是 GitHub 位图）
+6. fork `awesome-dsh-plugin/awesome-dsh-plugin` → 在 fork 上新建 `data/plugins/sharpenwei__dsh-stock-signal.yml`
+7. 开 PR（标题 `Add sharpenwei/dsh-stock-signal (market)`）→ 打印 PR 链接与首批 CI 结果
 
 先预演（不联网写、只做本地检查与计划输出）：
 
 ```powershell
 & $env:DSH_NODE_EXECUTABLE scripts\publish-github.mjs --dry-run --user=你的用户名
+& $env:DSH_NODE_EXECUTABLE scripts\publish-github.mjs --self-test      # 校验器自测（9 例）
 ```
 
-> **注意**：仓库创建满 1 天才能过 CI。今天 push，PR 建议 24 小时后再提（脚本 `--pr` 之前会检查 `created_at`，不足 1 天会提示你等待，而不是让你吃一个红叉）。
+> **关于「仓库满 1 天」这条门槛**：上游 `check-submission.mjs` 里 `MIN_AGE_DAYS = 1`，但它**会自己变绿**——
+> 上游的 `regate.yml` 每 6 小时重跑一次这项检查，仓库满 24h 后 PR 自动通过，**不需要重提、不需要 push 空提交、不需要关掉重开**。
+> 所以今天就可以提 PR：唯一一条红叉的文案会是 `repository is 0.3 days old (needs 1) — nothing to do: this check re-runs by itself`。
+> 不想看到红叉就先 `--wait-age`，等 24h 后再跑一次（不带该参数）。
 
 ## 手工流程（不想给 token 的话）
 
-```powershell
-$git = 'C:\Users\sharpen\Desktop\奇火港股\tools\git\cmd\git.exe'
-cd C:\Users\sharpen\Desktop\奇火港股\dsh-plugins\dsh-stock-signal
-# 1) 先在 github.com 建空仓库 dsh-stock-signal（不勾 README/LICENSE）
-& $git remote add origin https://github.com/<user>/dsh-stock-signal.git
-& $git push -u origin main
+在你克隆/下载后的仓库根目录里执行（下面假设仓库目录就叫 `dsh-stock-signal`）：
+
+```bash
+git remote add origin https://github.com/<user>/dsh-stock-signal.git
+git push -u origin main
 ```
 
 2) 仓库页 About → 齿轮 → Topics 加 `dsh-plugin`。
 3) 打开 <https://github.com/awesome-dsh-plugin/awesome-dsh-plugin> → Fork → 在 fork 里新建文件
    `data/plugins/<user>__dsh-stock-signal.yml`（内容见 `docs/PR.md`）→ 提 PR。
-4) 等 CI（一天内出现，仓库满 1 天后重提即可）。
+4) 等 CI：**当天就能提**，唯一红的会是「仓库满 1 天」那条，它由上游 `regate.yml` 每 6 小时重跑，满 24h 自动变绿。
 
 ## 可选：发 npm 包（让市场显示下载量）
 
+先在 <https://www.npmjs.com/settings/~/tokens> 建一个 **Automation** token，写进 `publish.env` 的 `NPM_TOKEN=`，然后：
+
 ```powershell
-$env:ELECTRON_RUN_AS_NODE=1
-& $env:DSH_NODE_EXECUTABLE scripts\publish-npm.mjs --dry-run          # 自检：19 files ≈ 315 KB
+$env:ELECTRON_RUN_AS_NODE = 1
+& $env:DSH_NODE_EXECUTABLE scripts\publish-npm.mjs --dry-run          # 自检：约 20 个文件 ≈ 320 KB
 & $env:DSH_NODE_EXECUTABLE scripts\publish-npm.mjs --token-file=publish.env
 ```
 
 判据：打印 `PUT ... -> 201`，且 `registry.npmjs.org/dsh-stock-signal` 的 `dist-tags.latest = 0.1.0`。
-注意索引侧要求 npm 包的 `repository` 指回本仓库（`package.json` 已配好，只差 `YOUR_GITHUB_USER`）。
+注意索引侧要求 npm 包的 `repository` 指回本仓库（`package.json` 已配好，只差 `sharpenwei`）。
 
 ## 门槛自查
 
@@ -86,8 +91,9 @@ $env:ELECTRON_RUN_AS_NODE=1
 - [x] `license: MIT` + `LICENSE`
 - [x] `engines.dsh >= 0.2.0`、`engines.node >= 20`
 - [x] `screenshots.json`（1–8 张，路径在仓库内）
+- [x] 条目 YAML 通过本地校验（文件名 = `url` 推出的 slug，**大小写必须一致**；只允许 `url/name/category/description/icon/tarball` 六个字段）
 - [ ] GitHub 仓库公开 + topic `dsh-plugin`
-- [ ] 仓库满 1 天后提 PR（CI 自动检查创建时间）
+- [ ] 提 PR（当天即可；「仓库满 1 天」那条红叉会由上游 `regate.yml` 每 6 小时自动重跑，24h 后变绿）
 - [ ] （可选）npm 包已发布
 
 ## 已在本机验证过的事实（2026-11-28）

@@ -27,17 +27,17 @@
     "hk-stocks",
     "us-stocks"
   ],
-  "author": "sharpen",
+  "author": "sharpenwei",
   "license": "MIT",
   "main": "./index.js",
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YOUR_GITHUB_USER/dsh-stock-signal.git"
+    "url": "git+https://github.com/sharpenwei/dsh-stock-signal.git"
   },
-  "homepage": "https://github.com/YOUR_GITHUB_USER/dsh-stock-signal#readme",
+  "homepage": "https://github.com/sharpenwei/dsh-stock-signal#readme",
   "bugs": {
-    "url": "https://github.com/YOUR_GITHUB_USER/dsh-stock-signal/issues"
+    "url": "https://github.com/sharpenwei/dsh-stock-signal/issues"
   },
   "exports": {
     ".": "./index.js",

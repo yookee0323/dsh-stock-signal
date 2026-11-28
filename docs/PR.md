@@ -3,17 +3,17 @@
 **规则变了（2026-11-28 实测确认）**：两个 README 现在由脚本生成，**不要手工编辑 README**。
 一个插件一个 YAML 文件，放在 `data/plugins/` 下，文件名 = 仓库地址推出的 slug。
 
-- 文件名：`data/plugins/<owner>__dsh-stock-signal.yml`
+- 文件名：`data/plugins/sharpenwei__dsh-stock-signal.yml`
 - 分类：`market`（合法取值之一，与 `suifei/dsh-market-lens` 同节）
 - PR 一次只加这一个文件（上限 3 条）
 
-## 要新建的文件（复制即用，把 `<owner>` 换成你的 GitHub 用户名）
+## 要新建的文件（复制即用，把 `sharpenwei` 换成你的 GitHub 用户名）
 
 ```yaml
-url: https://github.com/<owner>/dsh-stock-signal
-name: <owner>/dsh-stock-signal
+url: https://github.com/sharpenwei/dsh-stock-signal
+name: sharpenwei/dsh-stock-signal
 category: market
-icon: https://raw.githubusercontent.com/<owner>/dsh-stock-signal/main/docs/icon-180.png
+icon: https://raw.githubusercontent.com/sharpenwei/dsh-stock-signal/main/docs/icon-180.png
 description:
   en: "Technical buy and sell signals for A-share, Hong Kong and US tickers: MA, MACD, KDJ, BOLL, volume and divergence rules scored into one verdict, with an entry range, stop, targets and the ticker's own past hit rate, shown in a sidebar K-line board and available as one chat tool. Read-only delayed close data; it never places orders."
   zh: "A 股、港股、美股的买卖点分析：把均线、MACD、KDJ、BOLL、量价与背离规则打成一个结论，给出参考区间、止损、目标与该票历史胜率，配侧边栏 K 线看板和对话工具。只读延时收盘数据，不下单。"
@@ -30,7 +30,7 @@ description:
 ## PR 标题
 
 ```text
-Add <owner>/dsh-stock-signal (market)
+Add sharpenwei/dsh-stock-signal (market)
 ```
 
 ## PR 正文
@@ -38,7 +38,7 @@ Add <owner>/dsh-stock-signal (market)
 ```markdown
 ### What
 
-Adds one entry file: `data/plugins/<owner>__dsh-stock-signal.yml` (category `market`).
+Adds one entry file: `data/plugins/sharpenwei__dsh-stock-signal.yml` (category `market`).
 
 ### What it does
 
@@ -69,7 +69,7 @@ access, no telemetry. Dependency-free host half (only `node:` builtins),
 | `package.json` 有 `dsh.bundle` | `<repo>/package.json` | ✅ `{"bundle":{"patch":"./cordis.patch.yml"}}` |
 | `cordis.patch.yml` 在仓库根 | 同目录 | ✅ |
 | 真实可用的代码 | 非占位/纯 README | ✅ 已装进真实 profile 并实测 |
-| 仓库满 1 天 | 自动检查 | ⏳ 推上去 24h 后才能过 |
+| 仓库满 1 天 | 自动检查（`MIN_AGE_DAYS = 1`） | ⏳ 当天提 PR 只会红这一条；上游 `regate.yml` 每 6 小时重跑，24h 后自动变绿，**不用重提** |
 | topic `dsh-plugin` | 自动检查 | ⏳ push 后加 |
 | 截图 | 推荐 | ✅ `screenshots.json` → `docs/screenshot-*.png` |
 | 图标 | 可选，位图 | ✅ `docs/icon-180.png` |
