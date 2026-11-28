@@ -4,7 +4,7 @@ DeepSeek Harness 插件：用经典技术指标（MA / MACD / KDJ / BOLL / 量�
 
 Stock buy/sell signals for DeepSeek Harness — a chat tool plus a sidebar board for A-shares, HK and US tickers, with candlesticks, scoring, entry zone, stop, targets and historical hit rate. Read-only delayed public data, no trading.
 
-![面板：贵州茅台日线](docs/screenshot-daily.png)
+![面板：贵州茅台日线](https://raw.githubusercontent.com/yookee0323/dsh-stock-signal/main/docs/screenshot-daily.png)
 
 ## 两种用法
 
@@ -20,7 +20,7 @@ stock_signal({ symbol: "腾讯", period: "month" })    // 中文名 / 拼音 / �
 
 **2. 侧边栏「买卖点」看板**：搜索框输入 `600519` / `hk00700` / `AAPL` / `贵州茅台` / `腾讯` 任一形式；日线·周线·月线切换；K 线带 MA5/MA20、布林带、成交量与 B/S 标记（红涨绿跌），下方是结论卡、操作区间、最近触发、当前指标和历史胜率表。
 
-![面板：苹果月线（长历史后复权并换算到最新价）](docs/screenshot-monthly.png)
+![面板：苹果月线（长历史后复权并换算到最新价）](https://raw.githubusercontent.com/yookee0323/dsh-stock-signal/main/docs/screenshot-monthly.png)
 
 ## 结论怎么来的
 
